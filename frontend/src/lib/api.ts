@@ -1,8 +1,14 @@
 import type {
   ActivityItem,
+  ActivityLogItem,
+  ActivityLogType,
   CareAlert,
   CaregiverNote,
   CaregiverReport,
+  DailyTaskCategory,
+  DailyTaskItem,
+  GuidanceCategory,
+  GuidanceQuestionItem,
   MoodType,
   PatientRecord,
   ReminderItem,
@@ -86,10 +92,12 @@ export const memoryCareApi = {
     token: string,
     patientId: string,
     updates: {
-      emergencyContact: string
-      phone: string
-      preferredRoutine: string
-      interests: string[]
+      emergencyContact?: string
+      phone?: string
+      preferredRoutine?: string
+      interests?: string[]
+      hydrationGlasses?: number
+      dietMealsCompleted?: string[]
     },
   ) =>
     request<{ patient: PatientRecord }>(
@@ -220,4 +228,96 @@ export const memoryCareApi = {
     request<{ seeded: boolean; message: string }>('/seed/reset', {
       method: 'POST',
     }),
+
+  createDailyTask: (
+    token: string,
+    patientId: string,
+    payload: {
+      title: string
+      description?: string
+      category: DailyTaskCategory
+      dueDate?: string
+      scheduleTime?: string
+      durationMinutes?: number
+    },
+  ) =>
+    request<{ task: DailyTaskItem; patient: PatientRecord }>(
+      `/patients/${patientId}/tasks`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      token,
+    ),
+
+  updateDailyTask: (
+    token: string,
+    taskId: string,
+    updates: { completed?: boolean; title?: string; scheduleTime?: string },
+  ) =>
+    request<{ task: DailyTaskItem; patient: PatientRecord }>(
+      `/tasks/${taskId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(updates),
+      },
+      token,
+    ),
+
+  deleteDailyTask: (token: string, taskId: string) =>
+    request<{ patient: PatientRecord }>(
+      `/tasks/${taskId}`,
+      { method: 'DELETE' },
+      token,
+    ),
+
+  logActivityEvent: (
+    token: string,
+    patientId: string,
+    payload: {
+      type: ActivityLogType
+      title: string
+      detail?: string
+      score?: number | null
+      durationMinutes?: number | null
+    },
+  ) =>
+    request<{ activityLog: ActivityLogItem; patient: PatientRecord }>(
+      `/patients/${patientId}/activity-logs`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      token,
+    ),
+
+  listGuidanceQuestions: (token: string) =>
+    request<{ questions: GuidanceQuestionItem[] }>('/guidance/qa', {}, token),
+
+  askGuidanceQuestion: (
+    token: string,
+    payload: { question: string; category: GuidanceCategory },
+  ) =>
+    request<{ question: GuidanceQuestionItem }>(
+      '/guidance/qa',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      token,
+    ),
+
+  answerGuidanceQuestion: (
+    token: string,
+    questionId: string,
+    answer: string,
+  ) =>
+    request<{ question: GuidanceQuestionItem }>(
+      `/guidance/qa/${questionId}/answer`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ answer }),
+      },
+      token,
+    ),
 }

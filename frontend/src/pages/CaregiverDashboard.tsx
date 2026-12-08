@@ -1,15 +1,20 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import {
+  Activity,
   AlertTriangle,
   BellPlus,
   CheckCircle2,
   Circle,
   ClipboardList,
   FileText,
+  Gamepad2,
   LayoutDashboard,
+  MessageSquareHeart,
   Phone,
+  Plus,
   Send,
+  Smile,
   TrendingUp,
   UserCheck,
 } from 'lucide-react'
@@ -28,8 +33,13 @@ import { RiskBadge } from '../components/common/RiskBadge'
 import { StatCard } from '../components/common/StatCard'
 import { DashboardLayout } from '../components/layout/DashboardLayout'
 import type { SidebarNavItem } from '../components/layout/DashboardLayout'
+import { BehaviourTeachingPanel } from '../components/patient/BehaviourTeachingPanel'
 import { useMemoryCare } from '../context/useMemoryCare'
-import type { CaregiverNote, ReminderItem } from '../types/memoryCare'
+import type {
+  CaregiverNote,
+  DailyTaskCategory,
+  ReminderItem,
+} from '../types/memoryCare'
 
 export function CaregiverDashboard() {
   const {
@@ -43,9 +53,18 @@ export function CaregiverDashboard() {
     addCaregiverNote,
     submitCaregiverReport,
     acknowledgeAlert,
+    addDailyTask,
+    toggleDailyTask,
   } = useMemoryCare()
 
   const [activeTab, setActiveTab] = useState('overview')
+
+  // Assign daily task form
+  const [assignTitle, setAssignTitle] = useState('')
+  const [assignCategory, setAssignCategory] =
+    useState<DailyTaskCategory>('Chair Yoga')
+  const [assignTime, setAssignTime] = useState('10:00 AM')
+  const [assignFeedback, setAssignFeedback] = useState('')
 
   // Symptom entry form
   const [memoryClarity, setMemoryClarity] = useState(4)
@@ -83,10 +102,26 @@ export function CaregiverDashboard() {
 
   const navItems: SidebarNavItem[] = [
     { id: 'overview', label: 'Care Overview', icon: LayoutDashboard },
+    { id: 'engagement', label: 'Tasks, Moods & Activity', icon: Activity },
     { id: 'symptoms', label: 'Symptom Entry & Log', icon: ClipboardList },
     { id: 'reminders', label: 'Reminders & Notes', icon: BellPlus },
+    { id: 'qa', label: 'Behaviour & Q&A', icon: MessageSquareHeart },
     { id: 'alerts', label: 'Progress & Alerts', icon: AlertTriangle, badge: unackCount },
   ]
+
+  const handleAssignTask = (e: FormEvent) => {
+    e.preventDefault()
+    if (!assignTitle.trim()) return
+    addDailyTask(activePatient.id, {
+      title: assignTitle.trim(),
+      category: assignCategory,
+      scheduleTime: assignTime,
+      durationMinutes: 15,
+    })
+    setAssignTitle('')
+    setAssignFeedback(`Assigned task to ${activePatient.name}.`)
+    setTimeout(() => setAssignFeedback(''), 3500)
+  }
 
   const handleSymptomSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -600,6 +635,188 @@ export function CaregiverDashboard() {
           </div>
         </div>
       )}
+
+      {activeTab === 'engagement' && (
+        <div className="space-y-6">
+          {/* Assign Daily Task */}
+          <div className="rounded-2xl border border-purple-100 bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-gray-900">
+              Assign Daily Task or Exercise — {activePatient.name}
+            </h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Tasks assigned here appear immediately in the patient&apos;s Daily Tasks &amp;
+              Yoga tab and sync to MongoDB.
+            </p>
+
+            <form
+              onSubmit={handleAssignTask}
+              className="mt-4 grid gap-2.5 rounded-2xl bg-[#FAF9FF] p-4 sm:grid-cols-12"
+            >
+              <input
+                type="text"
+                value={assignTitle}
+                onChange={(e) => setAssignTitle(e.target.value)}
+                placeholder="Example: 10-min On-Chair Yoga or Afternoon Pattern Game"
+                className="rounded-xl border border-purple-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-purple-600 sm:col-span-5"
+              />
+              <select
+                value={assignCategory}
+                onChange={(e) =>
+                  setAssignCategory(e.target.value as DailyTaskCategory)
+                }
+                aria-label="Task category"
+                className="rounded-xl border border-purple-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-purple-600 sm:col-span-3"
+              >
+                <option value="Chair Yoga">Chair Yoga</option>
+                <option value="Brain Exercise">Brain Exercise</option>
+                <option value="Physical">Physical</option>
+                <option value="Cognitive">Cognitive</option>
+                <option value="Diet">Diet</option>
+                <option value="Social">Social</option>
+                <option value="Routine">Routine</option>
+              </select>
+              <input
+                type="text"
+                value={assignTime}
+                onChange={(e) => setAssignTime(e.target.value)}
+                aria-label="Schedule time"
+                className="rounded-xl border border-purple-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-purple-600 sm:col-span-2"
+              />
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-purple-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-purple-800 sm:col-span-2"
+              >
+                <Plus size={16} />
+                Assign
+              </button>
+            </form>
+
+            {assignFeedback && (
+              <p className="mt-3 rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700">
+                {assignFeedback}
+              </p>
+            )}
+
+            <div className="mt-5 space-y-2.5">
+              {(activePatient.dailyTasks ?? []).map((task) => (
+                <button
+                  key={task.id}
+                  type="button"
+                  onClick={() => toggleDailyTask(activePatient.id, task.id)}
+                  className={`flex w-full items-center justify-between rounded-xl border p-3.5 text-left transition ${
+                    task.completed
+                      ? 'border-emerald-200 bg-emerald-50/70'
+                      : 'border-purple-100 bg-[#FAF9FF] hover:border-purple-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    {task.completed ? (
+                      <CheckCircle2 size={19} className="shrink-0 text-emerald-600" />
+                    ) : (
+                      <Circle size={19} className="shrink-0 text-purple-400" />
+                    )}
+                    <div>
+                      <p
+                        className={`text-sm font-semibold ${
+                          task.completed ? 'text-gray-500 line-through' : 'text-gray-900'
+                        }`}
+                      >
+                        {task.title}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {task.category} · {task.scheduleTime} · {task.dueDate}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                      task.completed
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-purple-100 text-purple-800'
+                    }`}
+                  >
+                    {task.completed ? 'Completed' : 'Assigned'}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Mood Records + Activity History */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="rounded-2xl border border-purple-100 bg-white p-6 shadow-sm">
+              <div className="flex items-center gap-2">
+                <Smile className="text-purple-700" size={20} />
+                <h3 className="text-lg font-bold text-gray-900">Patient Mood Records</h3>
+              </div>
+              <p className="mt-1 text-xs text-gray-500">
+                Recent mood and emotional wellbeing check-ins with timestamps.
+              </p>
+
+              <div className="mt-4 space-y-3">
+                {activePatient.moods.map((m) => (
+                  <div
+                    key={m.id}
+                    className="rounded-xl border border-purple-100 bg-[#FAF9FF] p-3.5"
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="rounded-full bg-purple-100 px-2.5 py-0.5 font-semibold text-purple-800">
+                        {m.mood}
+                      </span>
+                      <span className="text-gray-500">
+                        {m.date} · {m.time}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-sm text-gray-800">{m.note}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-purple-100 bg-white p-6 shadow-sm">
+              <div className="flex items-center gap-2">
+                <Gamepad2 className="text-purple-700" size={20} />
+                <h3 className="text-lg font-bold text-gray-900">
+                  Brain Games, Chair Yoga & Exercise History
+                </h3>
+              </div>
+              <p className="mt-1 text-xs text-gray-500">
+                Persistent engagement log across games, exercises, diet, and breathing.
+              </p>
+
+              <div className="mt-4 space-y-3">
+                {(activePatient.activityLogs ?? []).length === 0 ? (
+                  <p className="rounded-xl bg-[#FAF9FF] p-4 text-sm text-gray-500">
+                    No activity logs recorded yet for {activePatient.name}.
+                  </p>
+                ) : (
+                  (activePatient.activityLogs ?? []).map((log) => (
+                    <div
+                      key={log.id}
+                      className="rounded-xl border border-purple-100 bg-[#FAF9FF] p-3.5"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 font-semibold text-indigo-700">
+                          {log.type.replace('_', ' ')}
+                        </span>
+                        <span className="text-gray-500">
+                          {log.date} · {log.time}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-sm font-semibold text-gray-900">
+                        {log.title}
+                      </p>
+                      <p className="mt-0.5 text-xs text-gray-600">{log.detail}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'qa' && <BehaviourTeachingPanel />}
 
       {activeTab === 'alerts' && (
         <div className="space-y-6">

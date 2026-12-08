@@ -1,9 +1,12 @@
 import bcrypt from 'bcrypt'
 import { pathToFileURL } from 'node:url'
 import { connectDB } from '../config/db.js'
+import { ActivityLog } from '../models/ActivityLog.js'
 import { Alert } from '../models/Alert.js'
 import { CaregiverNote } from '../models/CaregiverNote.js'
 import { CaregiverReport } from '../models/CaregiverReport.js'
+import { DailyTask } from '../models/DailyTask.js'
+import { GuidanceQuestion } from '../models/GuidanceQuestion.js'
 import { MoodCheckIn } from '../models/MoodCheckIn.js'
 import { PatientProfile } from '../models/PatientProfile.js'
 import { Reminder } from '../models/Reminder.js'
@@ -25,6 +28,9 @@ export async function seedDatabase({ forceReset = false } = {}) {
     CaregiverNote.deleteMany({}),
     CaregiverReport.deleteMany({}),
     Alert.deleteMany({}),
+    DailyTask.deleteMany({}),
+    ActivityLog.deleteMany({}),
+    GuidanceQuestion.deleteMany({}),
   ])
 
   const passwordHash = await bcrypt.hash('memorycare123', 10)
@@ -404,6 +410,109 @@ export async function seedDatabase({ forceReset = false } = {}) {
       level: 'Low',
       timestamp: 'Today, 1:15 PM',
       acknowledged: false,
+    },
+  ])
+
+  const today = new Date().toISOString().slice(0, 10)
+  await DailyTask.create([
+    {
+      patientId: eleanor._id,
+      title: 'Gentle On-Chair Yoga (Seated Neck & Shoulder Stretch)',
+      description: 'Follow the 4-step seated breathing and shoulder mobility routine.',
+      category: 'Chair Yoga',
+      dueDate: today,
+      scheduleTime: '09:00 AM',
+      durationMinutes: 10,
+      completed: true,
+      completedAt: new Date(),
+      assignedBy: 'Maya Vance',
+      assignedByRole: 'Caregiver',
+      assignedById: caregiverUser._id,
+    },
+    {
+      patientId: eleanor._id,
+      title: '10-Minute Morning Sudoku or Pattern Puzzle',
+      description: 'Complete one gentle brain game round after breakfast.',
+      category: 'Brain Exercise',
+      dueDate: today,
+      scheduleTime: '10:30 AM',
+      durationMinutes: 10,
+      completed: false,
+      assignedBy: 'Maya Vance',
+      assignedByRole: 'Caregiver',
+      assignedById: caregiverUser._id,
+    },
+    {
+      patientId: eleanor._id,
+      title: 'Afternoon Berry & Walnut Brain Snack',
+      description: 'Enjoy a bowl of blueberries and walnuts with water.',
+      category: 'Diet',
+      dueDate: today,
+      scheduleTime: '03:00 PM',
+      durationMinutes: 15,
+      completed: false,
+      assignedBy: 'Maya Vance',
+      assignedByRole: 'Caregiver',
+      assignedById: caregiverUser._id,
+    },
+    {
+      patientId: arthur._id,
+      title: 'Seated Ankle & Arm Mobility Chair Yoga',
+      description: 'Light seated stretches to ease morning stiffness.',
+      category: 'Chair Yoga',
+      dueDate: today,
+      scheduleTime: '09:30 AM',
+      durationMinutes: 10,
+      completed: false,
+      assignedBy: 'Maya Vance',
+      assignedByRole: 'Caregiver',
+      assignedById: caregiverUser._id,
+    },
+  ])
+
+  await ActivityLog.create([
+    {
+      patientId: eleanor._id,
+      type: 'chair_yoga',
+      title: 'Gentle On-Chair Yoga Session',
+      detail: 'Completed seated neck, shoulder, and deep breathing routine',
+      durationMinutes: 10,
+      date: today,
+      time: '09:10 AM',
+      recordedBy: 'Patient',
+    },
+    {
+      patientId: eleanor._id,
+      type: 'brain_game',
+      title: 'Memory Card Match',
+      detail: 'Completed with score 92 (10 moves)',
+      score: 92,
+      date: '2026-12-06',
+      time: '02:15 PM',
+      recordedBy: 'Patient',
+    },
+  ])
+
+  await GuidanceQuestion.create([
+    {
+      question: 'How should I respond if my loved one asks the same question several times?',
+      answer:
+        'Stay calm and reassuring. Answer patiently in short sentences, then gently redirect attention to a pleasant activity such as tea, music, or looking at a photo album.',
+      category: 'Repetition',
+      askedBy: 'Maya Vance',
+      askedByRole: 'Caregiver',
+      answeredBy: 'Dr. Julian Patel',
+      isAnswered: true,
+    },
+    {
+      question: 'What helps reduce late-afternoon restlessness (sundowning)?',
+      answer:
+        'Keep rooms well lit before dusk, limit caffeine after lunch, play soft familiar music, and follow a predictable calm evening routine.',
+      category: 'Sundowning',
+      askedBy: 'David Pendelton',
+      askedByRole: 'Caregiver',
+      answeredBy: 'Dr. Julian Patel',
+      isAnswered: true,
     },
   ])
 

@@ -1,8 +1,11 @@
 import { createContext, useContext } from 'react'
 import type {
   ActivityItem,
+  ActivityLogType,
   AuthSession,
   CaregiverNote,
+  DailyTaskCategory,
+  GuidanceCategory,
   MemoryCareState,
   MoodType,
   PatientRecord,
@@ -20,10 +23,21 @@ export interface SymptomInput {
 }
 
 export interface ProfileUpdates {
-  emergencyContact: string
-  phone: string
-  preferredRoutine: string
-  interests: string[]
+  emergencyContact?: string
+  phone?: string
+  preferredRoutine?: string
+  interests?: string[]
+  hydrationGlasses?: number
+  dietMealsCompleted?: string[]
+}
+
+export interface DailyTaskInput {
+  title: string
+  description?: string
+  category: DailyTaskCategory
+  dueDate?: string
+  scheduleTime?: string
+  durationMinutes?: number
 }
 
 export interface AuthActionResult {
@@ -90,6 +104,21 @@ export interface MemoryCareContextValue {
     score: number,
     moves: number,
   ) => void
+  addDailyTask: (patientId: string, input: DailyTaskInput) => void
+  toggleDailyTask: (patientId: string, taskId: string) => void
+  deleteDailyTask: (patientId: string, taskId: string) => void
+  logActivityEvent: (
+    patientId: string,
+    payload: {
+      type: ActivityLogType
+      title: string
+      detail?: string
+      score?: number | null
+      durationMinutes?: number | null
+    },
+  ) => void
+  askGuidanceQuestion: (question: string, category: GuidanceCategory) => void
+  answerGuidanceQuestion: (questionId: string, answer: string) => void
   resetDemoData: () => void
 }
 

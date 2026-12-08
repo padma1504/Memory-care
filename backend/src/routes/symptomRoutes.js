@@ -124,6 +124,27 @@ router.post(
   },
 )
 
+// GET /api/patients/:id/moods - mood check-in history with timestamps
+router.get('/:id/moods', authenticate, authorizePatientAccess, async (req, res, next) => {
+  try {
+    const records = await MoodCheckIn.find({ patientId: req.patient._id })
+      .sort({ createdAt: -1 })
+      .lean()
+    res.json({
+      moods: records.map((m) => ({
+        id: m._id.toString(),
+        date: m.date,
+        time: m.time,
+        mood: m.mood,
+        note: m.note || '',
+        createdAt: m.createdAt ? new Date(m.createdAt).toISOString() : undefined,
+      })),
+    })
+  } catch (err) {
+    next(err)
+  }
+})
+
 // POST /api/patients/:id/moods - record mood check-in
 router.post(
   '/:id/moods',

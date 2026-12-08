@@ -61,6 +61,8 @@ const patientProfileSchema = new mongoose.Schema(
     },
     wellnessScore: { type: Number, default: 80, min: 0, max: 100 },
     lastCheckIn: { type: String, default: 'Just joined' },
+    hydrationGlasses: { type: Number, default: 4, min: 0, max: 20 },
+    dietMealsCompleted: { type: [String], default: ['breakfast'] },
     gameScores: { type: [gameScoreSchema], default: [] },
     weeklyTrends: {
       type: [weeklyTrendSchema],

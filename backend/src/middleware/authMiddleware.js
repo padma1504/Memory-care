@@ -37,6 +37,32 @@ export function authorizeRoles(...allowedRoles) {
   }
 }
 
+export function canUserAccessPatient(user, patient) {
+  if (!user || !patient) return false
+  const userId = user._id.toString()
+  const patientId = patient._id.toString()
+
+  if (user.role === 'Patient') {
+    return (
+      patient.userId?.toString() === userId ||
+      user.patientProfileId?.toString() === patientId
+    )
+  }
+  if (user.role === 'Caregiver') {
+    return (
+      patient.caregiverIds.some((id) => id.toString() === userId) ||
+      user.assignedPatientIds.some((id) => id.toString() === patientId)
+    )
+  }
+  if (user.role === 'Doctor') {
+    return (
+      patient.doctorIds.some((id) => id.toString() === userId) ||
+      user.assignedPatientIds.some((id) => id.toString() === patientId)
+    )
+  }
+  return false
+}
+
 export async function authorizePatientAccess(req, res, next) {
   try {
     const patientId = req.params.id || req.params.patientId
@@ -49,24 +75,7 @@ export async function authorizePatientAccess(req, res, next) {
       return res.status(404).json({ message: 'Patient record not found' })
     }
 
-    const userId = req.user._id.toString()
-    let hasAccess = false
-
-    if (req.user.role === 'Patient') {
-      hasAccess =
-        patient.userId?.toString() === userId ||
-        req.user.patientProfileId?.toString() === patientId
-    } else if (req.user.role === 'Caregiver') {
-      hasAccess =
-        patient.caregiverIds.some((id) => id.toString() === userId) ||
-        req.user.assignedPatientIds.some((id) => id.toString() === patientId)
-    } else if (req.user.role === 'Doctor') {
-      hasAccess =
-        patient.doctorIds.some((id) => id.toString() === userId) ||
-        req.user.assignedPatientIds.some((id) => id.toString() === patientId)
-    }
-
-    if (!hasAccess) {
+    if (!canUserAccessPatient(req.user, patient)) {
       return res.status(403).json({
         message: 'Access denied: patient is not assigned to your account',
       })

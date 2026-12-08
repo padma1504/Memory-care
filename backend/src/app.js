@@ -2,8 +2,11 @@ import cors from 'cors'
 import express from 'express'
 import { env } from './config/env.js'
 import { errorHandler, notFound } from './middleware/errorMiddleware.js'
+import activityLogRoutes from './routes/activityLogRoutes.js'
 import alertRoutes from './routes/alertRoutes.js'
 import authRoutes from './routes/authRoutes.js'
+import dailyTaskRoutes from './routes/dailyTaskRoutes.js'
+import guidanceRoutes from './routes/guidanceRoutes.js'
 import noteReportRoutes from './routes/noteReportRoutes.js'
 import patientRoutes from './routes/patientRoutes.js'
 import reminderRoutes from './routes/reminderRoutes.js'
@@ -32,6 +35,9 @@ export function createApp() {
   app.use('/api/auth', authRoutes)
   app.use('/api/patients', patientRoutes)
   app.use('/api/patients', symptomRoutes)
+  app.use('/api/patients', activityLogRoutes)
+  app.use('/api', dailyTaskRoutes)
+  app.use('/api/guidance', guidanceRoutes)
   app.use('/api', reminderRoutes)
   app.use('/api', noteReportRoutes)
   app.use('/api', alertRoutes)

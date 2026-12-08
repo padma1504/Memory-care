@@ -6,8 +6,9 @@ import {
   authorizeRoles,
 } from '../middleware/authMiddleware.js'
 import { validateBody } from '../middleware/validate.js'
+import { ActivityLog } from '../models/ActivityLog.js'
 import { PatientProfile } from '../models/PatientProfile.js'
-import { getTodayDate, hydratePatient } from '../utils/patientHydrator.js'
+import { getCurrentTimeLabel, getTodayDate, hydratePatient } from '../utils/patientHydrator.js'
 
 const router = express.Router()
 
@@ -18,6 +19,8 @@ const updateProfileSchema = z.object({
   preferredRoutine: z.string().trim().max(400).optional(),
   interests: z.array(z.string().trim().min(1).max(50)).max(20).optional(),
   stageLabel: z.string().trim().max(100).optional(),
+  hydrationGlasses: z.number().int().min(0).max(20).optional(),
+  dietMealsCompleted: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
 })
 
 const gameScoreSchema = z.object({
@@ -111,6 +114,18 @@ router.post(
         date: getTodayDate(),
       })
       await req.patient.save()
+
+      await ActivityLog.create({
+        patientId: req.patient._id,
+        type: 'brain_game',
+        title: gameName,
+        detail: `Completed with score ${score} (${moves} moves)`,
+        score,
+        date: getTodayDate(),
+        time: getCurrentTimeLabel(),
+        recordedBy: req.user.role,
+      })
+
       const patient = await hydratePatient(req.patient)
       res.status(201).json({ patient })
     } catch (err) {

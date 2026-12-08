@@ -2,17 +2,22 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import {
   Activity,
+  BookOpen,
   Brain,
   CheckCircle2,
   Circle,
   Gamepad2,
   Heart,
+  HeartHandshake,
   LayoutDashboard,
+  MessageSquareHeart,
   Pill,
   Plus,
   Smile,
   Sparkles,
+  Trash2,
   UserCircle,
+  Utensils,
 } from 'lucide-react'
 import {
   Area,
@@ -26,9 +31,18 @@ import {
 import { StatCard } from '../components/common/StatCard'
 import { DashboardLayout } from '../components/layout/DashboardLayout'
 import type { SidebarNavItem } from '../components/layout/DashboardLayout'
-import { MemoryMatchGame } from '../components/patient/MemoryMatchGame'
+import { BehaviourTeachingPanel } from '../components/patient/BehaviourTeachingPanel'
+import { BrainGamesHub } from '../components/patient/BrainGamesHub'
+import { ChairYogaExercise } from '../components/patient/ChairYogaExercise'
+import { CognitiveGuidelinesPanel } from '../components/patient/CognitiveGuidelinesPanel'
+import { DietPlanPanel } from '../components/patient/DietPlanPanel'
+import { EmotionalSupportPanel } from '../components/patient/EmotionalSupportPanel'
 import { useMemoryCare } from '../context/useMemoryCare'
-import type { ActivityItem, MoodType } from '../types/memoryCare'
+import type {
+  ActivityItem,
+  DailyTaskCategory,
+  MoodType,
+} from '../types/memoryCare'
 
 const MOOD_OPTIONS: { label: MoodType; emoji: string; tone: string }[] = [
   { label: 'Happy', emoji: '😊', tone: 'border-emerald-200 bg-emerald-50 text-emerald-800' },
@@ -49,10 +63,21 @@ export function PatientDashboard() {
     addActivity,
     updatePatientProfile,
     recordGameScore,
+    addDailyTask,
+    toggleDailyTask,
+    deleteDailyTask,
+    logActivityEvent,
   } = useMemoryCare()
 
   const patient = activePatient
   const [activeTab, setActiveTab] = useState('overview')
+
+  // Daily task form state
+  const [taskTitle, setTaskTitle] = useState('')
+  const [taskCategory, setTaskCategory] =
+    useState<DailyTaskCategory>('Brain Exercise')
+  const [taskTime, setTaskTime] = useState('10:00 AM')
+  const [taskDuration, setTaskDuration] = useState(15)
 
   // Symptom check-in state
   const [memoryClarity, setMemoryClarity] = useState(4)
@@ -86,11 +111,27 @@ export function PatientDashboard() {
 
   const navItems: SidebarNavItem[] = [
     { id: 'overview', label: 'Daily Overview', icon: LayoutDashboard },
-    { id: 'symptoms', label: 'Symptoms & Mood', icon: Smile },
-    { id: 'routine', label: 'Meds & Checklist', icon: Pill },
-    { id: 'games', label: 'Memory Games', icon: Gamepad2 },
+    { id: 'guidelines', label: 'Cognitive Guidelines', icon: BookOpen },
+    { id: 'behaviour', label: 'Behaviour & Q&A', icon: MessageSquareHeart },
+    { id: 'routine', label: 'Daily Tasks & Yoga', icon: Pill },
+    { id: 'games', label: 'Brain Games', icon: Gamepad2 },
+    { id: 'support', label: 'Mood & Anxiety Support', icon: HeartHandshake },
+    { id: 'diet', label: 'Diet Plan', icon: Utensils },
+    { id: 'symptoms', label: 'Symptom Check-In', icon: Smile },
     { id: 'profile', label: 'My Profile', icon: UserCircle },
   ]
+
+  const handleAddDailyTask = (e: FormEvent) => {
+    e.preventDefault()
+    if (!taskTitle.trim()) return
+    addDailyTask(patient.id, {
+      title: taskTitle.trim(),
+      category: taskCategory,
+      scheduleTime: taskTime,
+      durationMinutes: taskDuration,
+    })
+    setTaskTitle('')
+  }
 
   const handleSymptomSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -551,8 +592,143 @@ export function PatientDashboard() {
         </div>
       )}
 
+      {activeTab === 'guidelines' && (
+        <CognitiveGuidelinesPanel onNavigateTab={setActiveTab} />
+      )}
+
+      {activeTab === 'behaviour' && <BehaviourTeachingPanel />}
+
       {activeTab === 'routine' && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="space-y-6">
+          <ChairYogaExercise
+            onCompleteSession={(minutes) =>
+              logActivityEvent(patient.id, {
+                type: 'chair_yoga',
+                title: 'Guided On-Chair Yoga Session',
+                detail: `Completed 5-step seated chair yoga (${minutes} min)`,
+                durationMinutes: minutes,
+              })
+            }
+          />
+
+          {/* Daily Task Management (MongoDB DailyTask model) */}
+          <div className="rounded-2xl border border-purple-100 bg-white p-6 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-gray-900">
+                  Daily Tasks & Brain-Health Exercises
+                </h2>
+                <p className="mt-1 text-sm text-gray-500">
+                  Manage your daily schedule and view tasks assigned by your caregiver.
+                </p>
+              </div>
+              <span className="rounded-full bg-purple-100 px-3 py-1 text-xs font-semibold text-purple-800">
+                {(patient.dailyTasks ?? []).filter((t) => t.completed).length} /{' '}
+                {(patient.dailyTasks ?? []).length} Done
+              </span>
+            </div>
+
+            <form
+              onSubmit={handleAddDailyTask}
+              className="mt-4 grid gap-2 rounded-2xl bg-[#FAF9FF] p-4 sm:grid-cols-12"
+            >
+              <input
+                type="text"
+                value={taskTitle}
+                onChange={(e) => setTaskTitle(e.target.value)}
+                placeholder="Add a daily task (e.g., 10-min seated stretch or Sudoku)..."
+                className="rounded-xl border border-purple-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-purple-600 sm:col-span-5"
+              />
+              <select
+                value={taskCategory}
+                onChange={(e) =>
+                  setTaskCategory(e.target.value as DailyTaskCategory)
+                }
+                aria-label="Task category"
+                className="rounded-xl border border-purple-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-purple-600 sm:col-span-3"
+              >
+                <option value="Chair Yoga">Chair Yoga</option>
+                <option value="Brain Exercise">Brain Exercise</option>
+                <option value="Physical">Physical</option>
+                <option value="Cognitive">Cognitive</option>
+                <option value="Diet">Diet</option>
+                <option value="Social">Social</option>
+                <option value="Routine">Routine</option>
+              </select>
+              <input
+                type="text"
+                value={taskTime}
+                onChange={(e) => setTaskTime(e.target.value)}
+                aria-label="Task time"
+                className="rounded-xl border border-purple-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-purple-600 sm:col-span-2"
+              />
+              <input
+                type="number"
+                min={5}
+                max={120}
+                value={taskDuration}
+                onChange={(e) => setTaskDuration(Number(e.target.value) || 15)}
+                aria-label="Minutes"
+                className="hidden"
+              />
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-purple-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-purple-800 sm:col-span-2"
+              >
+                <Plus size={16} />
+                Add Task
+              </button>
+            </form>
+
+            <div className="mt-4 space-y-3">
+              {(patient.dailyTasks ?? []).map((task) => (
+                <div
+                  key={task.id}
+                  className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 transition ${
+                    task.completed
+                      ? 'border-emerald-200 bg-emerald-50/70'
+                      : 'border-purple-100 bg-[#FAF9FF]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleDailyTask(patient.id, task.id)}
+                    className="flex flex-1 items-start gap-3 text-left"
+                  >
+                    {task.completed ? (
+                      <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-600" size={22} />
+                    ) : (
+                      <Circle className="mt-0.5 shrink-0 text-purple-400" size={22} />
+                    )}
+                    <div>
+                      <p
+                        className={`font-semibold ${
+                          task.completed ? 'text-gray-500 line-through' : 'text-gray-900'
+                        }`}
+                      >
+                        {task.title}
+                      </p>
+                      <p className="mt-0.5 text-xs text-gray-500">
+                        {task.category} · {task.scheduleTime} · {task.dueDate} · Assigned by{' '}
+                        {task.assignedBy}
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => deleteDailyTask(patient.id, task.id)}
+                    aria-label="Delete task"
+                    className="rounded-lg p-2 text-gray-400 hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
           <div className="rounded-2xl border border-purple-100 bg-white p-6 shadow-sm">
             <h2 className="text-lg font-bold text-gray-900">Medication Reminders</h2>
             <p className="mt-1 text-sm text-gray-500">
@@ -678,17 +854,22 @@ export function PatientDashboard() {
               ))}
             </div>
           </div>
+          </div>
         </div>
       )}
 
       {activeTab === 'games' && (
-        <MemoryMatchGame
+        <BrainGamesHub
           recentScores={patient.gameScores}
-          onGameComplete={(score, moves) =>
-            recordGameScore(patient.id, 'Memory Card Match', score, moves)
+          onRecordScore={(gameName, score, moves) =>
+            recordGameScore(patient.id, gameName, score, moves)
           }
         />
       )}
+
+      {activeTab === 'support' && <EmotionalSupportPanel />}
+
+      {activeTab === 'diet' && <DietPlanPanel />}
 
       {activeTab === 'profile' && (
         <div className="grid gap-6 lg:grid-cols-12">

@@ -4,9 +4,11 @@ import {
   AlertCircle,
   CheckCircle2,
   ClipboardCheck,
+  Gamepad2,
   LayoutDashboard,
   Search,
   ShieldAlert,
+  Smile,
   TrendingUp,
   Users,
 } from 'lucide-react'
@@ -362,6 +364,78 @@ export function DoctorDashboard() {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* Selected Patient Mood Records & Activity Engagement */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="rounded-2xl border border-purple-100 bg-white p-6 shadow-sm">
+              <div className="flex items-center gap-2">
+                <Smile className="text-purple-700" size={20} />
+                <h3 className="text-lg font-bold text-gray-900">
+                  Mood Check-In History — {activePatient.name}
+                </h3>
+              </div>
+              <p className="mt-1 text-xs text-gray-500">
+                Timestamped emotional wellbeing check-ins recorded by patient.
+              </p>
+              <div className="mt-4 space-y-3">
+                {activePatient.moods.map((m) => (
+                  <div
+                    key={m.id}
+                    className="rounded-xl border border-purple-100 bg-[#FAF9FF] p-3.5"
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="rounded-full bg-purple-100 px-2.5 py-0.5 font-semibold text-purple-800">
+                        {m.mood}
+                      </span>
+                      <span className="text-gray-500">
+                        {m.date} · {m.time}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-sm text-gray-800">{m.note}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-purple-100 bg-white p-6 shadow-sm">
+              <div className="flex items-center gap-2">
+                <Gamepad2 className="text-purple-700" size={20} />
+                <h3 className="text-lg font-bold text-gray-900">
+                  Brain Games, Chair Yoga &amp; Task Engagement
+                </h3>
+              </div>
+              <p className="mt-1 text-xs text-gray-500">
+                Completed brain games, seated exercises, and daily task activity.
+              </p>
+              <div className="mt-4 space-y-3">
+                {(activePatient.activityLogs ?? []).length === 0 ? (
+                  <p className="rounded-xl bg-[#FAF9FF] p-4 text-sm text-gray-500">
+                    No activity logs recorded yet for this patient.
+                  </p>
+                ) : (
+                  (activePatient.activityLogs ?? []).map((log) => (
+                    <div
+                      key={log.id}
+                      className="rounded-xl border border-purple-100 bg-[#FAF9FF] p-3.5"
+                    >
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 font-semibold text-indigo-700">
+                          {log.type.replace('_', ' ')}
+                        </span>
+                        <span className="text-gray-500">
+                          {log.date} · {log.time}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-sm font-semibold text-gray-900">
+                        {log.title}
+                      </p>
+                      <p className="mt-0.5 text-xs text-gray-600">{log.detail}</p>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           </div>
         </div>

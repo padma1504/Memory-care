@@ -21,6 +21,68 @@ export interface MoodCheckIn {
   time: string
   mood: MoodOptionLabel
   note: string
+  createdAt?: string
+}
+
+export type DailyTaskCategory =
+  | 'Chair Yoga'
+  | 'Brain Exercise'
+  | 'Physical'
+  | 'Cognitive'
+  | 'Social'
+  | 'Routine'
+  | 'Diet'
+
+export interface DailyTaskItem {
+  id: string
+  title: string
+  description: string
+  category: DailyTaskCategory
+  dueDate: string
+  scheduleTime: string
+  durationMinutes: number
+  completed: boolean
+  completedAt: string | null
+  assignedBy: string
+  assignedByRole: Role
+}
+
+export type ActivityLogType =
+  | 'brain_game'
+  | 'chair_yoga'
+  | 'daily_exercise'
+  | 'diet_checkin'
+  | 'breathing'
+
+export interface ActivityLogItem {
+  id: string
+  type: ActivityLogType
+  title: string
+  detail: string
+  score: number | null
+  durationMinutes: number | null
+  date: string
+  time: string
+  recordedBy: Role
+}
+
+export type GuidanceCategory =
+  | 'Communication'
+  | 'Sundowning'
+  | 'Repetition'
+  | 'Daily Care'
+  | 'Mood & Anxiety'
+
+export interface GuidanceQuestionItem {
+  id: string
+  question: string
+  answer: string
+  category: GuidanceCategory
+  askedBy: string
+  askedByRole: Role
+  answeredBy: string
+  isAnswered: boolean
+  createdAt?: string
 }
 
 export type MoodOptionLabel = MoodType
@@ -104,11 +166,15 @@ export interface PatientRecord {
   attentionLevel: AttentionLevel
   wellnessScore: number
   lastCheckIn: string
+  hydrationGlasses?: number
+  dietMealsCompleted?: string[]
   symptoms: SymptomEntry[]
   moods: MoodCheckIn[]
   medications: MedicationItem[]
   activities: ActivityItem[]
   reminders: ReminderItem[]
+  dailyTasks?: DailyTaskItem[]
+  activityLogs?: ActivityLogItem[]
   caregiverNotes: CaregiverNote[]
   gameScores: GameScore[]
   weeklyTrends: WeeklyTrendPoint[]
@@ -140,4 +206,5 @@ export interface MemoryCareState {
   selectedPatientId: string
   alerts: CareAlert[]
   caregiverReports: CaregiverReport[]
+  guidanceQuestions?: GuidanceQuestionItem[]
 }

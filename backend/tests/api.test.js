@@ -71,9 +71,18 @@ test('GET /api/health returns 200 ok', async () => {
 
 test('Protected endpoints reject unauthenticated requests with 401', async () => {
   const app = createApp()
-  const res = await invokeApp(app, { method: 'GET', url: '/api/patients' })
-  assert.equal(res.status, 401)
-  assert.equal(res.json.message, 'Authentication required')
+  const endpoints = [
+    '/api/patients',
+    '/api/patients/507f1f77bcf86cd799439011/tasks',
+    '/api/patients/507f1f77bcf86cd799439011/activity-logs',
+    '/api/patients/507f1f77bcf86cd799439011/moods',
+    '/api/guidance/qa',
+  ]
+  for (const url of endpoints) {
+    const res = await invokeApp(app, { method: 'GET', url })
+    assert.equal(res.status, 401, `Expected 401 for ${url}`)
+    assert.equal(res.json.message, 'Authentication required')
+  }
 })
 
 test('POST /api/auth/register validates input with 400 before DB query', async () => {

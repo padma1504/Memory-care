@@ -5,16 +5,22 @@ import { memoryCareApi } from '../lib/api'
 import { MemoryCareContext } from './useMemoryCare'
 import type {
   AuthActionResult,
+  DailyTaskInput,
   ProfileUpdates,
   SymptomInput,
 } from './useMemoryCare'
 import type {
   ActivityItem,
+  ActivityLogItem,
+  ActivityLogType,
   AttentionLevel,
   AuthSession,
   CareAlert,
   CaregiverNote,
   CaregiverReport,
+  DailyTaskItem,
+  GuidanceCategory,
+  GuidanceQuestionItem,
   MemoryCareState,
   MoodType,
   PatientRecord,
@@ -96,12 +102,13 @@ export function MemoryCareProvider({ children }: { children: ReactNode }) {
     setIsSyncing(true)
     setSyncError(null)
     try {
-      const [patientsRes, alertsRes, reportsRes] = await Promise.all([
+      const [patientsRes, alertsRes, reportsRes, qaRes] = await Promise.all([
         memoryCareApi.listPatients(token),
         memoryCareApi.listAlerts(token),
         role === 'Caregiver' || role === 'Doctor'
           ? memoryCareApi.listReports(token)
           : Promise.resolve({ reports: [] as CaregiverReport[] }),
+        memoryCareApi.listGuidanceQuestions(token),
       ])
 
       if (patientsRes.patients.length > 0) {
@@ -119,6 +126,7 @@ export function MemoryCareProvider({ children }: { children: ReactNode }) {
               role === 'Caregiver' || role === 'Doctor'
                 ? reportsRes.reports
                 : prev.caregiverReports,
+            guidanceQuestions: qaRes.questions,
           }
         })
       }
@@ -142,8 +150,9 @@ export function MemoryCareProvider({ children }: { children: ReactNode }) {
       role === 'Caregiver' || role === 'Doctor'
         ? memoryCareApi.listReports(token)
         : Promise.resolve({ reports: [] as CaregiverReport[] }),
+      memoryCareApi.listGuidanceQuestions(token),
     ])
-      .then(([patientsRes, alertsRes, reportsRes]) => {
+      .then(([patientsRes, alertsRes, reportsRes, qaRes]) => {
         if (cancelled) return
         setSyncError(null)
         if (patientsRes.patients.length > 0) {
@@ -161,6 +170,7 @@ export function MemoryCareProvider({ children }: { children: ReactNode }) {
                 role === 'Caregiver' || role === 'Doctor'
                   ? reportsRes.reports
                   : prev.caregiverReports,
+              guidanceQuestions: qaRes.questions,
             }
           })
         }
@@ -734,6 +744,17 @@ export function MemoryCareProvider({ children }: { children: ReactNode }) {
       ...prev,
       patients: prev.patients.map((patient) => {
         if (patient.id !== patientId) return patient
+        const newLog: ActivityLogItem = {
+          id: `al-${Date.now()}`,
+          type: 'brain_game',
+          title: gameName,
+          detail: `Completed with score ${score} (${moves} moves)`,
+          score,
+          durationMinutes: null,
+          date: getTodayDate(),
+          time: getCurrentTimeLabel(),
+          recordedBy: session?.role ?? 'Patient',
+        }
         return {
           ...patient,
           gameScores: [
@@ -746,8 +767,242 @@ export function MemoryCareProvider({ children }: { children: ReactNode }) {
             },
             ...patient.gameScores,
           ],
+          activityLogs: [newLog, ...(patient.activityLogs ?? [])],
         }
       }),
+    }))
+  }
+
+  const addDailyTask = (patientId: string, input: DailyTaskInput) => {
+    if (!input.title.trim()) return
+    if (session?.mode === 'api' && session.token) {
+      void memoryCareApi
+        .createDailyTask(session.token, patientId, input)
+        .then((res) => replacePatientInState(res.patient))
+        .catch((err) => {
+          setSyncError(err instanceof Error ? err.message : 'Failed to create daily task')
+        })
+      return
+    }
+
+    const newTask: DailyTaskItem = {
+      id: `dt-${Date.now()}`,
+      title: input.title.trim(),
+      description: input.description?.trim() || '',
+      category: input.category,
+      dueDate: input.dueDate || getTodayDate(),
+      scheduleTime: input.scheduleTime?.trim() || '09:00 AM',
+      durationMinutes: input.durationMinutes || 15,
+      completed: false,
+      completedAt: null,
+      assignedBy: session?.name || 'Care Team',
+      assignedByRole: session?.role || 'Caregiver',
+    }
+    setState((prev) => ({
+      ...prev,
+      patients: prev.patients.map((patient) =>
+        patient.id === patientId
+          ? { ...patient, dailyTasks: [newTask, ...(patient.dailyTasks ?? [])] }
+          : patient,
+      ),
+    }))
+  }
+
+  const toggleDailyTask = (patientId: string, taskId: string) => {
+    const targetPatient = state.patients.find((p) => p.id === patientId)
+    const targetTask = (targetPatient?.dailyTasks ?? []).find((t) => t.id === taskId)
+    const nextCompleted = targetTask ? !targetTask.completed : true
+
+    if (session?.mode === 'api' && session.token) {
+      void memoryCareApi
+        .updateDailyTask(session.token, taskId, { completed: nextCompleted })
+        .then((res) => replacePatientInState(res.patient))
+        .catch((err) => {
+          setSyncError(err instanceof Error ? err.message : 'Failed to update daily task')
+        })
+      return
+    }
+
+    setState((prev) => ({
+      ...prev,
+      patients: prev.patients.map((patient) => {
+        if (patient.id !== patientId) return patient
+        const updatedTasks = (patient.dailyTasks ?? []).map((t) =>
+          t.id === taskId
+            ? {
+                ...t,
+                completed: nextCompleted,
+                completedAt: nextCompleted ? new Date().toISOString() : null,
+              }
+            : t,
+        )
+        let updatedLogs = patient.activityLogs ?? []
+        if (nextCompleted && targetTask) {
+          const logType: ActivityLogType =
+            targetTask.category === 'Chair Yoga'
+              ? 'chair_yoga'
+              : targetTask.category === 'Diet'
+                ? 'diet_checkin'
+                : 'daily_exercise'
+          updatedLogs = [
+            {
+              id: `al-${Date.now()}`,
+              type: logType,
+              title: targetTask.title,
+              detail: `${targetTask.category} task completed (${targetTask.durationMinutes} min)`,
+              score: null,
+              durationMinutes: targetTask.durationMinutes,
+              date: getTodayDate(),
+              time: getCurrentTimeLabel(),
+              recordedBy: session?.role ?? 'Patient',
+            },
+            ...updatedLogs,
+          ]
+        }
+        return {
+          ...patient,
+          dailyTasks: updatedTasks,
+          activityLogs: updatedLogs,
+        }
+      }),
+    }))
+  }
+
+  const deleteDailyTask = (patientId: string, taskId: string) => {
+    if (session?.mode === 'api' && session.token) {
+      void memoryCareApi
+        .deleteDailyTask(session.token, taskId)
+        .then((res) => replacePatientInState(res.patient))
+        .catch((err) => {
+          setSyncError(err instanceof Error ? err.message : 'Failed to delete daily task')
+        })
+      return
+    }
+
+    setState((prev) => ({
+      ...prev,
+      patients: prev.patients.map((patient) =>
+        patient.id === patientId
+          ? {
+              ...patient,
+              dailyTasks: (patient.dailyTasks ?? []).filter((t) => t.id !== taskId),
+            }
+          : patient,
+      ),
+    }))
+  }
+
+  const logActivityEvent = (
+    patientId: string,
+    payload: {
+      type: ActivityLogType
+      title: string
+      detail?: string
+      score?: number | null
+      durationMinutes?: number | null
+    },
+  ) => {
+    if (session?.mode === 'api' && session.token) {
+      void memoryCareApi
+        .logActivityEvent(session.token, patientId, payload)
+        .then((res) => replacePatientInState(res.patient))
+        .catch((err) => {
+          setSyncError(err instanceof Error ? err.message : 'Failed to log activity')
+        })
+      return
+    }
+
+    const time = getCurrentTimeLabel()
+    const newLog: ActivityLogItem = {
+      id: `al-${Date.now()}`,
+      type: payload.type,
+      title: payload.title,
+      detail: payload.detail || '',
+      score: payload.score ?? null,
+      durationMinutes: payload.durationMinutes ?? null,
+      date: getTodayDate(),
+      time,
+      recordedBy: session?.role ?? 'Patient',
+    }
+    setState((prev) => ({
+      ...prev,
+      patients: prev.patients.map((patient) =>
+        patient.id === patientId
+          ? {
+              ...patient,
+              lastCheckIn: `Today, ${time}`,
+              activityLogs: [newLog, ...(patient.activityLogs ?? [])],
+            }
+          : patient,
+      ),
+    }))
+  }
+
+  const askGuidanceQuestion = (question: string, category: GuidanceCategory) => {
+    if (!question.trim()) return
+    if (session?.mode === 'api' && session.token) {
+      void memoryCareApi
+        .askGuidanceQuestion(session.token, { question: question.trim(), category })
+        .then((res) => {
+          setState((prev) => ({
+            ...prev,
+            guidanceQuestions: [res.question, ...(prev.guidanceQuestions ?? [])],
+          }))
+        })
+        .catch((err) => {
+          setSyncError(err instanceof Error ? err.message : 'Failed to submit question')
+        })
+      return
+    }
+
+    const newItem: GuidanceQuestionItem = {
+      id: `qa-${Date.now()}`,
+      question: question.trim(),
+      answer: '',
+      category,
+      askedBy: session?.name || 'Care Member',
+      askedByRole: session?.role || 'Patient',
+      answeredBy: '',
+      isAnswered: false,
+      createdAt: new Date().toISOString(),
+    }
+    setState((prev) => ({
+      ...prev,
+      guidanceQuestions: [newItem, ...(prev.guidanceQuestions ?? [])],
+    }))
+  }
+
+  const answerGuidanceQuestion = (questionId: string, answer: string) => {
+    if (!answer.trim()) return
+    if (session?.mode === 'api' && session.token) {
+      void memoryCareApi
+        .answerGuidanceQuestion(session.token, questionId, answer.trim())
+        .then((res) => {
+          setState((prev) => ({
+            ...prev,
+            guidanceQuestions: (prev.guidanceQuestions ?? []).map((q) =>
+              q.id === questionId ? res.question : q,
+            ),
+          }))
+        })
+        .catch((err) => {
+          setSyncError(err instanceof Error ? err.message : 'Failed to post answer')
+        })
+      return
+    }
+
+    setState((prev) => ({
+      ...prev,
+      guidanceQuestions: (prev.guidanceQuestions ?? []).map((q) =>
+        q.id === questionId
+          ? {
+              ...q,
+              answer: answer.trim(),
+              answeredBy: session?.name || 'Care Team',
+              isAnswered: true,
+            }
+          : q,
+      ),
     }))
   }
 
@@ -810,6 +1065,12 @@ export function MemoryCareProvider({ children }: { children: ReactNode }) {
         acknowledgeAlert,
         updatePatientProfile,
         recordGameScore,
+        addDailyTask,
+        toggleDailyTask,
+        deleteDailyTask,
+        logActivityEvent,
+        askGuidanceQuestion,
+        answerGuidanceQuestion,
         resetDemoData,
       }}
     >
