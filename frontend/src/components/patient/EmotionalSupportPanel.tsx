@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { HeartHandshake, Pause, Play, ShieldCheck, Smile, Wind } from 'lucide-react'
+import { CheckCircle2, HeartHandshake, Pause, Play, ShieldCheck, Smile, Wind } from 'lucide-react'
 import { useMemoryCare } from '../../context/useMemoryCare'
 import { SUPPORT_RESOURCES } from '../../data/wellnessContent'
 import type { MoodType } from '../../types/memoryCare'
 
 const MOOD_OPTIONS: { label: MoodType; emoji: string; tone: string }[] = [
-  { label: 'Happy', emoji: '😊', tone: 'border-emerald-200 bg-emerald-50 text-emerald-800' },
-  { label: 'Calm', emoji: '😌', tone: 'border-purple-200 bg-purple-50 text-purple-800' },
-  { label: 'Tired', emoji: '😴', tone: 'border-sky-200 bg-sky-50 text-sky-800' },
-  { label: 'Anxious', emoji: '😟', tone: 'border-amber-200 bg-amber-50 text-amber-800' },
-  { label: 'Overwhelmed', emoji: '😣', tone: 'border-rose-200 bg-rose-50 text-rose-800' },
+  { label: 'Happy', emoji: '😊', tone: 'border-emerald-300 bg-emerald-50 text-emerald-950' },
+  { label: 'Calm', emoji: '😌', tone: 'border-sky-300 bg-sky-50 text-sky-950' },
+  { label: 'Tired', emoji: '😴', tone: 'border-slate-300 bg-slate-100 text-slate-900' },
+  { label: 'Anxious', emoji: '😟', tone: 'border-amber-300 bg-amber-50 text-amber-950' },
+  { label: 'Overwhelmed', emoji: '😣', tone: 'border-rose-300 bg-rose-50 text-rose-950' },
 ]
 
-const BREATH_PHASES = ['Breathe In Gently', 'Hold Softly', 'Breathe Out Slowly'] as const
+const BREATH_PHASES = ['Breathe In Slowly', 'Hold Gently', 'Breathe Out Slowly'] as const
 
 export function EmotionalSupportPanel() {
   const { activePatient, logMood, logActivityEvent } = useMemoryCare()
@@ -45,8 +45,8 @@ export function EmotionalSupportPanel() {
     e.preventDefault()
     logMood(activePatient.id, selectedMood, moodNote)
     setMoodNote('')
-    setSavedBanner(`Mood "${selectedMood}" saved and shared with your care team.`)
-    setTimeout(() => setSavedBanner(''), 3500)
+    setSavedBanner(`Thank you! Your "${selectedMood}" mood check-in is saved.`)
+    setTimeout(() => setSavedBanner(''), 4000)
   }
 
   const handleCompleteBreathing = () => {
@@ -54,60 +54,67 @@ export function EmotionalSupportPanel() {
     logActivityEvent(activePatient.id, {
       type: 'breathing',
       title: '4-4-4 Calm Breathing Exercise',
-      detail: 'Completed guided anxiety & relaxation breathing session',
+      detail: 'Completed guided relaxation breathing session',
       durationMinutes: 3,
     })
-    setSavedBanner('Calm breathing exercise logged to your activity history.')
-    setTimeout(() => setSavedBanner(''), 3500)
+    setSavedBanner('Well done! Your calm breathing session is saved.')
+    setTimeout(() => setSavedBanner(''), 4000)
   }
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-purple-100 bg-gradient-to-r from-purple-50 via-white to-sky-50 p-6 shadow-sm">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-100 px-3 py-1 text-xs font-semibold text-purple-800">
-          <HeartHandshake size={14} />
-          Depression & Anxiety Support
+      <div className="rounded-3xl border border-sky-100 bg-gradient-to-r from-sky-50 via-white to-emerald-50 p-6 shadow-sm sm:p-8">
+        <span className="inline-flex items-center gap-2 rounded-full bg-sky-100 px-3.5 py-1 text-sm font-semibold text-sky-900">
+          <HeartHandshake size={16} />
+          Mood &amp; Calm Support
         </span>
-        <h2 className="mt-3 text-2xl font-bold text-gray-900">
-          Emotional Wellbeing & Calm Support
+        <h2 className="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">
+          How Are You Feeling Today?
         </h2>
-        <p className="mt-1 max-w-2xl text-sm text-gray-600">
-          Check in with how you are feeling today, practice a gentle breathing pause, and
-          explore comforting strategies whenever stress or sadness arises.
+        <p className="mt-2 max-w-2xl text-base text-slate-700">
+          Share how you feel, try a slow breathing pause, or read gentle ways to feel more
+          at ease.
         </p>
       </div>
+
+      {savedBanner && (
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-base font-bold text-emerald-900"
+        >
+          <CheckCircle2 size={22} className="shrink-0 text-emerald-700" />
+          {savedBanner}
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Mood & Emotional Check-in */}
         <form
           onSubmit={handleSubmitMood}
-          className="rounded-2xl border border-purple-100 bg-white p-6 shadow-sm lg:col-span-6"
+          className="rounded-3xl border border-sky-100 bg-white p-6 shadow-sm sm:p-7 lg:col-span-6"
         >
           <div className="flex items-center gap-2">
-            <Smile className="text-purple-700" size={20} />
-            <h3 className="text-lg font-bold text-gray-900">
-              Mood & Emotional Check-In
-            </h3>
+            <Smile className="text-sky-700" size={22} />
+            <h3 className="text-xl font-bold text-slate-900">Tap How You Feel</h3>
           </div>
-          <p className="mt-1 text-sm text-gray-500">
-            Saved in MongoDB with timestamp so caregivers and doctors can offer timely
-            support.
+          <p className="mt-1 text-base text-slate-600">
+            Your family and doctor can see this to help support you.
           </p>
 
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {MOOD_OPTIONS.map((opt) => (
               <button
                 key={opt.label}
                 type="button"
                 onClick={() => setSelectedMood(opt.label)}
-                className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition ${
+                className={`flex min-h-[76px] flex-col items-center justify-center rounded-2xl border-2 px-3 py-3 text-base font-bold transition ${
                   selectedMood === opt.label
                     ? opt.tone
-                    : 'border-purple-100 bg-[#FAF9FF] text-gray-700 hover:border-purple-300'
+                    : 'border-sky-100 bg-[#F4F9FC] text-slate-800 hover:border-sky-300'
                 }`}
               >
-                <span>{opt.emoji}</span>
-                {opt.label}
+                <span className="text-2xl">{opt.emoji}</span>
+                <span className="mt-1">{opt.label}</span>
               </button>
             ))}
           </div>
@@ -116,63 +123,57 @@ export function EmotionalSupportPanel() {
             rows={3}
             value={moodNote}
             onChange={(e) => setMoodNote(e.target.value)}
-            placeholder="Share a quick thought (e.g., Feeling calm after tea, or a little worried today)..."
-            className="mt-4 w-full rounded-xl border border-purple-200 bg-[#FAF9FF] p-3 text-sm outline-none focus:border-purple-600 focus:bg-white"
+            placeholder="Optional note (for example: Enjoyed tea on the porch)..."
+            className="mt-4 w-full rounded-2xl border border-sky-200 bg-[#F4F9FC] p-3.5 text-base outline-none focus:border-sky-600 focus:bg-white"
           />
-
-          {savedBanner && (
-            <p className="mt-3 rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700">
-              {savedBanner}
-            </p>
-          )}
 
           <button
             type="submit"
-            className="mt-4 w-full rounded-xl bg-purple-700 py-3 text-sm font-semibold text-white hover:bg-purple-800"
+            className="mt-4 min-h-[48px] w-full rounded-2xl bg-sky-700 py-3.5 text-base font-bold text-white hover:bg-sky-800"
           >
-            Save Mood Check-In
+            Save My Mood
           </button>
         </form>
 
         {/* Guided Breathing Exercise */}
-        <div className="rounded-2xl border border-purple-100 bg-white p-6 shadow-sm lg:col-span-6">
+        <div className="rounded-3xl border border-sky-100 bg-white p-6 shadow-sm sm:p-7 lg:col-span-6">
           <div className="flex items-center gap-2">
-            <Wind className="text-sky-600" size={20} />
-            <h3 className="text-lg font-bold text-gray-900">4-4-4 Calm Breathing</h3>
+            <Wind className="text-emerald-700" size={22} />
+            <h3 className="text-xl font-bold text-slate-900">Calm Breathing Exercise</h3>
           </div>
-          <p className="mt-1 text-sm text-gray-500">
-            A gentle 1-minute breathing rhythm to ease anxious or overwhelmed moments.
+          <p className="mt-1 text-base text-slate-600">
+            How it works: Tap <strong>Start Breathing</strong> and follow the circle slowly.
           </p>
 
-          <div className="mt-6 flex flex-col items-center justify-center rounded-2xl bg-[#FAF9FF] p-6 text-center">
+          <div className="mt-6 flex flex-col items-center justify-center rounded-3xl border border-sky-100 bg-[#F4F9FC] p-6 text-center">
             <div
-              className={`flex h-32 w-32 flex-col items-center justify-center rounded-full border-4 transition-all duration-700 ${
+              className={`flex h-40 w-40 flex-col items-center justify-center rounded-full border-4 transition-all duration-700 ${
                 breathingActive
-                  ? 'scale-105 border-sky-400 bg-sky-50 text-sky-900'
-                  : 'border-purple-200 bg-white text-purple-800'
+                  ? 'scale-105 border-emerald-400 bg-emerald-50 text-emerald-950'
+                  : 'border-sky-300 bg-white text-sky-900'
               }`}
             >
-              <span className="text-2xl font-bold">{secondsInPhase}s</span>
-              <span className="mt-1 px-2 text-[11px] font-semibold">
+              <span className="text-3xl font-bold">{secondsInPhase}s</span>
+              <span className="mt-1 px-3 text-sm font-bold">
                 {BREATH_PHASES[phaseIdx]}
               </span>
             </div>
 
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button
                 type="button"
                 onClick={() => setBreathingActive((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-700"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-sky-700 px-5 py-3 text-base font-bold text-white hover:bg-sky-800"
               >
-                {breathingActive ? <Pause size={14} /> : <Play size={14} />}
-                {breathingActive ? 'Pause Breathing' : 'Start Guided Breathing'}
+                {breathingActive ? <Pause size={18} /> : <Play size={18} />}
+                {breathingActive ? 'Pause' : 'Start Breathing'}
               </button>
               <button
                 type="button"
                 onClick={handleCompleteBreathing}
-                className="rounded-xl border border-purple-200 bg-white px-4 py-2 text-xs font-semibold text-purple-700 hover:bg-purple-50"
+                className="min-h-[48px] rounded-2xl border-2 border-emerald-600 bg-emerald-50 px-5 py-3 text-base font-bold text-emerald-900 hover:bg-emerald-100"
               >
-                Log Completed
+                I Finished
               </button>
             </div>
           </div>
@@ -181,41 +182,42 @@ export function EmotionalSupportPanel() {
 
       {/* Support Resources + Recent Mood History */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-3 rounded-2xl border border-purple-100 bg-white p-6 shadow-sm lg:col-span-7">
-          <h3 className="text-lg font-bold text-gray-900">Supportive Coping Resources</h3>
+        <div className="space-y-3 rounded-3xl border border-sky-100 bg-white p-6 shadow-sm lg:col-span-7">
+          <h3 className="text-xl font-bold text-slate-900">Helpful Support Ideas</h3>
           {SUPPORT_RESOURCES.map((res) => (
             <div
               key={res.id}
-              className="rounded-xl border border-purple-100 bg-[#FAF9FF] p-4"
+              className="rounded-2xl border border-sky-100 bg-[#F4F9FC] p-4"
             >
-              <h4 className="font-bold text-gray-900">{res.title}</h4>
-              <p className="mt-1 text-sm text-gray-600">{res.description}</p>
-              <p className="mt-2 text-xs font-semibold text-purple-700">{res.actionTip}</p>
+              <h4 className="text-base font-bold text-slate-900">{res.title}</h4>
+              <p className="mt-1 text-base text-slate-700">{res.description}</p>
+              <p className="mt-2 text-sm font-bold text-sky-800">{res.actionTip}</p>
             </div>
           ))}
-          <p className="flex items-center gap-1.5 pt-1 text-xs text-gray-500">
-            <ShieldCheck size={14} className="text-purple-700" />
-            Supportive wellness guidance only — not a substitute for clinical care.
+          <p className="flex items-center gap-2 pt-1 text-sm text-slate-600">
+            <ShieldCheck size={16} className="text-sky-700" />
+            For daily comfort and support — always reach out to your caregiver or doctor if
+            you need extra help.
           </p>
         </div>
 
-        <div className="rounded-2xl border border-purple-100 bg-white p-6 shadow-sm lg:col-span-5">
-          <h3 className="text-lg font-bold text-gray-900">Recent Mood History</h3>
+        <div className="rounded-3xl border border-sky-100 bg-white p-6 shadow-sm lg:col-span-5">
+          <h3 className="text-xl font-bold text-slate-900">Your Recent Moods</h3>
           <div className="mt-4 space-y-3">
-            {activePatient.moods.slice(0, 6).map((m) => (
+            {activePatient.moods.slice(0, 5).map((m) => (
               <div
                 key={m.id}
-                className="rounded-xl border border-purple-100 bg-[#FAF9FF] p-3.5"
+                className="rounded-2xl border border-sky-100 bg-[#F4F9FC] p-4"
               >
-                <div className="flex items-center justify-between text-xs">
-                  <span className="rounded-full bg-purple-100 px-2.5 py-0.5 font-semibold text-purple-800">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="rounded-full bg-sky-100 px-3 py-0.5 font-bold text-sky-900">
                     {m.mood}
                   </span>
-                  <span className="text-gray-500">
+                  <span className="text-slate-600">
                     {m.date} · {m.time}
                   </span>
                 </div>
-                <p className="mt-1.5 text-sm text-gray-700">{m.note}</p>
+                <p className="mt-2 text-base text-slate-800">{m.note}</p>
               </div>
             ))}
           </div>

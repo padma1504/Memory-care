@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2, Eye, RotateCcw, Sparkles } from 'lucide-react'
+import { CheckCircle2, Eye, Info, RotateCcw, Sparkles } from 'lucide-react'
 
 interface RecallItem {
   id: string
@@ -9,14 +9,14 @@ interface RecallItem {
 
 const ALL_ITEMS: RecallItem[] = [
   { id: 'tea', label: 'Teacup', emoji: '🍵' },
-  { id: 'rose', label: 'Garden Rose', emoji: '🌹' },
-  { id: 'book', label: 'Storybook', emoji: '📖' },
+  { id: 'rose', label: 'Rose', emoji: '🌹' },
+  { id: 'book', label: 'Book', emoji: '📖' },
   { id: 'hat', label: 'Sunhat', emoji: '👒' },
-  { id: 'key', label: 'House Key', emoji: '🔑' },
-  { id: 'music', label: 'Piano Notes', emoji: '🎵' },
-  { id: 'apple', label: 'Red Apple', emoji: '🍎' },
-  { id: 'clock', label: 'Wall Clock', emoji: '🕰️' },
-  { id: 'bird', label: 'Songbird', emoji: '🐦' },
+  { id: 'key', label: 'Key', emoji: '🔑' },
+  { id: 'music', label: 'Music', emoji: '🎵' },
+  { id: 'apple', label: 'Apple', emoji: '🍎' },
+  { id: 'clock', label: 'Clock', emoji: '🕰️' },
+  { id: 'bird', label: 'Bird', emoji: '🐦' },
   { id: 'umbrella', label: 'Umbrella', emoji: '☂️' },
 ]
 
@@ -70,40 +70,42 @@ export function MemoryRecallGame({ onGameComplete }: MemoryRecallGameProps) {
   }
 
   return (
-    <div className="rounded-2xl border border-purple-100 bg-white p-6 shadow-sm">
+    <div className="rounded-3xl border border-sky-100 bg-white p-6 shadow-sm sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-gray-900">Everyday Memory Recall</h3>
-          <p className="text-sm text-gray-500">
-            Look closely at the 4 items below, then recall which ones you saw.
+          <h3 className="text-xl font-bold text-slate-900">Everyday Memory Recall</h3>
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
+            <Info size={16} className="shrink-0 text-sky-700" />
+            How to play: Look at the 4 pictures first, then tap "I'm Ready" and pick the same
+            4 pictures.
           </p>
         </div>
 
         <button
           type="button"
           onClick={handleStartNew}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-3.5 py-2 text-xs font-semibold text-purple-700 hover:bg-purple-100"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2 text-sm font-bold text-sky-900 hover:bg-sky-100"
         >
-          <RotateCcw size={15} />
+          <RotateCcw size={16} />
           New Items
         </button>
       </div>
 
       {phase === 'study' && (
         <div className="mt-6 space-y-5">
-          <div className="rounded-2xl bg-[#FAF9FF] p-5">
-            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-purple-700">
-              <Eye size={15} />
-              Step 1: Remember these 4 items
+          <div className="rounded-2xl border border-sky-100 bg-[#F4F9FC] p-5">
+            <p className="flex items-center gap-2 text-base font-bold text-sky-900">
+              <Eye size={18} />
+              Step 1: Take your time to remember these 4 items
             </p>
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
               {targets.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-col items-center rounded-2xl border border-purple-200 bg-white p-4 shadow-xs"
+                  className="flex flex-col items-center rounded-2xl border border-sky-200 bg-white p-5 shadow-xs"
                 >
-                  <span className="text-3xl">{item.emoji}</span>
-                  <span className="mt-2 text-sm font-semibold text-gray-800">
+                  <span className="text-4xl">{item.emoji}</span>
+                  <span className="mt-2.5 text-base font-bold text-slate-900">
                     {item.label}
                   </span>
                 </div>
@@ -114,17 +116,17 @@ export function MemoryRecallGame({ onGameComplete }: MemoryRecallGameProps) {
           <button
             type="button"
             onClick={() => setPhase('recall')}
-            className="rounded-xl bg-purple-700 px-6 py-3 text-sm font-semibold text-white hover:bg-purple-800"
+            className="min-h-[48px] rounded-2xl bg-sky-700 px-6 py-3.5 text-base font-bold text-white hover:bg-sky-800"
           >
-            I&apos;m Ready to Recall
+            I&apos;m Ready to Pick
           </button>
         </div>
       )}
 
       {phase === 'recall' && (
         <div className="mt-6 space-y-5">
-          <p className="text-sm font-semibold text-gray-800">
-            Step 2: Tap the 4 items you studied ({selectedIds.length} selected)
+          <p className="text-base font-bold text-slate-900">
+            Step 2: Tap the 4 items you saw ({selectedIds.length} picked)
           </p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             {ALL_ITEMS.map((item) => {
@@ -134,14 +136,14 @@ export function MemoryRecallGame({ onGameComplete }: MemoryRecallGameProps) {
                   key={item.id}
                   type="button"
                   onClick={() => toggleSelect(item.id)}
-                  className={`flex flex-col items-center rounded-2xl border p-4 transition ${
+                  className={`flex min-h-[92px] flex-col items-center justify-center rounded-2xl border-2 p-4 transition ${
                     chosen
-                      ? 'border-purple-600 bg-purple-50 text-purple-900 shadow-xs'
-                      : 'border-purple-100 bg-[#FAF9FF] text-gray-700 hover:border-purple-300'
+                      ? 'border-sky-700 bg-sky-50 text-sky-950 shadow-xs'
+                      : 'border-sky-100 bg-[#F4F9FC] text-slate-800 hover:border-sky-300'
                   }`}
                 >
-                  <span className="text-2xl">{item.emoji}</span>
-                  <span className="mt-1.5 text-xs font-semibold">{item.label}</span>
+                  <span className="text-3xl">{item.emoji}</span>
+                  <span className="mt-2 text-sm font-bold">{item.label}</span>
                 </button>
               )
             })}
@@ -151,37 +153,40 @@ export function MemoryRecallGame({ onGameComplete }: MemoryRecallGameProps) {
             type="button"
             disabled={selectedIds.length === 0}
             onClick={handleCheckRecall}
-            className="inline-flex items-center gap-2 rounded-xl bg-purple-700 px-6 py-3 text-sm font-semibold text-white hover:bg-purple-800 disabled:opacity-50"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-emerald-700 px-6 py-3.5 text-base font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
           >
-            <CheckCircle2 size={16} />
-            Check Recall
+            <CheckCircle2 size={18} />
+            Check My Answers
           </button>
         </div>
       )}
 
       {phase === 'result' && (
         <div className="mt-6 space-y-4">
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
-            <div className="flex items-center gap-2 text-emerald-900">
-              <Sparkles size={20} />
-              <h4 className="text-lg font-bold">Recall Score: {lastScore}%</h4>
+          <div
+            role="status"
+            className="rounded-2xl border border-emerald-300 bg-emerald-50 p-5"
+          >
+            <div className="flex items-center gap-2 text-emerald-950">
+              <Sparkles size={22} className="text-emerald-700" />
+              <h4 className="text-xl font-bold">Well Done! Score: {lastScore}%</h4>
             </div>
-            <p className="mt-1 text-xs text-emerald-800">
-              Your Memory Recall session has been saved to your activity log.
+            <p className="mt-1 text-sm text-emerald-900">
+              Your Memory Recall game has been saved for today.
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2.5">
               {targets.map((t) => {
                 const remembered = selectedIds.includes(t.id)
                 return (
                   <span
                     key={t.id}
-                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    className={`rounded-full px-3.5 py-1.5 text-sm font-bold ${
                       remembered
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-white text-gray-700'
+                        ? 'bg-emerald-700 text-white'
+                        : 'border border-emerald-200 bg-white text-slate-800'
                     }`}
                   >
-                    {t.emoji} {t.label} {remembered ? '✓' : '(missed)'}
+                    {t.emoji} {t.label} {remembered ? '✓' : ''}
                   </span>
                 )
               })}
@@ -191,9 +196,9 @@ export function MemoryRecallGame({ onGameComplete }: MemoryRecallGameProps) {
           <button
             type="button"
             onClick={handleStartNew}
-            className="rounded-xl bg-purple-700 px-5 py-2.5 text-xs font-semibold text-white hover:bg-purple-800"
+            className="min-h-[48px] rounded-2xl bg-sky-700 px-6 py-3 text-base font-bold text-white hover:bg-sky-800"
           >
-            Try Another Round
+            Play Another Round
           </button>
         </div>
       )}

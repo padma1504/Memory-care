@@ -67,7 +67,7 @@ export function LoginPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
-  const { login, loginWithBackend, registerWithBackend } = useMemoryCare()
+  const { login, loginWithBackend, registerWithBackend, backendStatus } = useMemoryCare()
 
   const locationRole = (location.state as { role?: Role } | null)?.role
   const initialRole = parseRole(searchParams.get('role') ?? locationRole)
@@ -149,8 +149,11 @@ export function LoginPage() {
       return
     }
 
-    // If the user is trying the seeded demo account while the backend is offline, allow demo fallback
-    if (email.trim().toLowerCase() === DEMO_USERS[role].email.toLowerCase()) {
+    // Only allow offline demo fallback when the backend server is genuinely offline
+    if (
+      backendStatus === 'offline' &&
+      email.trim().toLowerCase() === DEMO_USERS[role].email.toLowerCase()
+    ) {
       const fallback = await login(role, name, email)
       if (fallback.ok) {
         navigate(ROLE_META[role].route)
@@ -164,8 +167,13 @@ export function LoginPage() {
   const handleInstantDemo = async (targetRole: Role) => {
     const demo = DEMO_USERS[targetRole]
     setSubmitting(true)
-    await login(targetRole, demo.name, demo.email)
+    setError('')
+    const result = await login(targetRole, demo.name, demo.email)
     setSubmitting(false)
+    if (!result.ok) {
+      setError(result.error || 'Unable to sign in with backend demo account.')
+      return
+    }
     navigate(ROLE_META[targetRole].route)
   }
 
@@ -240,7 +248,11 @@ export function LoginPage() {
 
           <div className="mt-8 flex items-center gap-2 text-xs text-purple-200">
             <ShieldCheck size={16} className="shrink-0" />
-            JWT + bcrypt secured backend · Not for medical diagnosis
+            {backendStatus === 'online'
+              ? 'Backend API & MongoDB Connected'
+              : backendStatus === 'offline'
+                ? 'Backend Offline — Demo Fallback Active'
+                : 'Checking Backend Connection...'}
           </div>
         </section>
 

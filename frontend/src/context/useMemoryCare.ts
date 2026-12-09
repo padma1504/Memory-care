@@ -52,6 +52,7 @@ export interface MemoryCareContextValue {
   activePatient: PatientRecord
   isSyncing: boolean
   syncError: string | null
+  backendStatus: 'checking' | 'online' | 'offline'
   login: (role: Role, name: string, email: string) => Promise<AuthActionResult>
   loginWithBackend: (
     role: Role,

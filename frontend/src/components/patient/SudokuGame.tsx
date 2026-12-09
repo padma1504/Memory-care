@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2, Eraser, Lightbulb, RotateCcw, Sparkles } from 'lucide-react'
+import { CheckCircle2, Eraser, Info, Lightbulb, RotateCcw, Sparkles } from 'lucide-react'
 
 interface SudokuPreset {
   size: 4 | 6
@@ -121,7 +121,7 @@ export function SudokuGame({ onGameComplete }: SudokuGameProps) {
     if (checkSolved(nextBoard)) {
       setSolved(true)
       const score = Math.max(65, 100 - hintsUsed * 5)
-      setFeedback('Puzzle solved! Your score has been saved.')
+      setFeedback('Well done! You solved the puzzle and your score is saved.')
       onGameComplete(`Sudoku (${preset.size}x${preset.size})`, score, nextMoves)
     }
   }
@@ -161,25 +161,27 @@ export function SudokuGame({ onGameComplete }: SudokuGameProps) {
     }
     if (wrong === 0 && filled === preset.size * preset.size) {
       setSolved(true)
-      setFeedback('Every number is correct!')
+      setFeedback('Every number is right! Great job!')
     } else if (wrong === 0) {
-      setFeedback('Looking great so far—no mistakes found!')
+      setFeedback('Looking good so far—no mistakes found!')
     } else {
-      setFeedback(`${wrong} cell(s) do not match yet. Take your time or tap Hint.`)
+      setFeedback(`${wrong} square(s) need a different number. Tap Hint anytime.`)
     }
   }
 
   const numbers = Array.from({ length: preset.size }, (_, i) => i + 1)
 
   return (
-    <div className="rounded-2xl border border-purple-100 bg-white p-6 shadow-sm">
+    <div className="rounded-3xl border border-sky-100 bg-white p-6 shadow-sm sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-gray-900">
+          <h3 className="text-xl font-bold text-slate-900">
             Gentle Sudoku ({preset.size}×{preset.size})
           </h3>
-          <p className="text-sm text-gray-500">
-            Fill every row, column, and box with numbers 1–{preset.size} without repeating.
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
+            <Info size={16} className="shrink-0 text-sky-700" />
+            How to play: Tap an empty square, then tap a number (1 to {preset.size}) so each
+            row and column has every number once.
           </p>
         </div>
 
@@ -189,10 +191,10 @@ export function SudokuGame({ onGameComplete }: SudokuGameProps) {
               key={idx}
               type="button"
               onClick={() => loadPreset(idx)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+              className={`min-h-[42px] rounded-2xl px-4 py-2 text-sm font-bold transition ${
                 idx === presetIdx
-                  ? 'bg-purple-700 text-white'
-                  : 'border border-purple-200 bg-[#FAF9FF] text-purple-700 hover:bg-purple-50'
+                  ? 'bg-sky-700 text-white'
+                  : 'border border-sky-200 bg-[#F4F9FC] text-sky-900 hover:bg-sky-50'
               }`}
             >
               {p.size}×{p.size} #{idx + 1}
@@ -202,9 +204,8 @@ export function SudokuGame({ onGameComplete }: SudokuGameProps) {
       </div>
 
       <div className="mt-6 flex flex-col items-center gap-6 lg:flex-row lg:items-start">
-        {/* Grid */}
         <div
-          className="grid gap-1 rounded-2xl border-2 border-purple-300 bg-purple-100 p-2"
+          className="grid gap-1.5 rounded-2xl border-2 border-sky-300 bg-sky-100 p-2.5"
           style={{
             gridTemplateColumns: `repeat(${preset.size}, minmax(0, 1fr))`,
           }}
@@ -220,16 +221,16 @@ export function SudokuGame({ onGameComplete }: SudokuGameProps) {
                   key={`${r}-${c}`}
                   type="button"
                   onClick={() => setSelected([r, c])}
-                  className={`flex h-12 w-12 items-center justify-center rounded-lg text-lg font-bold transition sm:h-14 sm:w-14 ${
+                  className={`flex h-13 w-13 items-center justify-center rounded-xl text-xl font-bold transition sm:h-15 sm:w-15 ${
                     boxRight ? 'mr-1.5' : ''
                   } ${boxBottom ? 'mb-1.5' : ''} ${
                     isSelected
-                      ? 'bg-purple-700 text-white ring-2 ring-purple-300'
+                      ? 'bg-sky-700 text-white ring-2 ring-sky-300'
                       : isClue
-                        ? 'bg-purple-50 text-purple-900'
+                        ? 'bg-sky-50 text-sky-950'
                         : val !== 0
-                          ? 'bg-white text-indigo-700 hover:bg-purple-50'
-                          : 'bg-white text-gray-400 hover:bg-purple-50'
+                          ? 'bg-white text-emerald-800 hover:bg-sky-50'
+                          : 'bg-white text-slate-400 hover:bg-sky-50'
                   }`}
                 >
                   {val === 0 ? '' : val}
@@ -239,19 +240,18 @@ export function SudokuGame({ onGameComplete }: SudokuGameProps) {
           )}
         </div>
 
-        {/* Controls */}
         <div className="w-full max-w-sm space-y-4">
-          <div className="rounded-2xl bg-[#FAF9FF] p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-              Tap a cell, then choose a number
+          <div className="rounded-2xl border border-sky-100 bg-[#F4F9FC] p-5">
+            <p className="text-sm font-bold text-slate-800">
+              1. Tap a blank square &nbsp;→&nbsp; 2. Tap a number:
             </p>
-            <div className="mt-3 grid grid-cols-3 gap-2">
+            <div className="mt-3 grid grid-cols-3 gap-2.5">
               {numbers.map((num) => (
                 <button
                   key={num}
                   type="button"
                   onClick={() => handlePlaceNumber(num)}
-                  className="rounded-xl border border-purple-200 bg-white py-3 text-base font-bold text-purple-800 transition hover:bg-purple-50"
+                  className="min-h-[52px] rounded-2xl border border-sky-200 bg-white py-3 text-xl font-bold text-sky-900 transition hover:bg-sky-50"
                 >
                   {num}
                 </button>
@@ -259,50 +259,51 @@ export function SudokuGame({ onGameComplete }: SudokuGameProps) {
               <button
                 type="button"
                 onClick={() => handlePlaceNumber(0)}
-                className="inline-flex items-center justify-center gap-1 rounded-xl border border-purple-200 bg-white py-3 text-xs font-semibold text-gray-600 hover:bg-purple-50"
+                className="inline-flex min-h-[52px] items-center justify-center gap-1.5 rounded-2xl border border-sky-200 bg-white py-3 text-sm font-bold text-slate-700 hover:bg-sky-50"
               >
-                <Eraser size={15} />
+                <Eraser size={17} />
                 Clear
               </button>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2.5">
             <button
               type="button"
               onClick={handleCheckProgress}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-purple-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-purple-800"
+              className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-sky-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-800"
             >
-              <CheckCircle2 size={15} />
+              <CheckCircle2 size={17} />
               Check
             </button>
             <button
               type="button"
               onClick={handleHint}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-4 py-2.5 text-xs font-semibold text-purple-700 hover:bg-purple-100"
+              className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-2.5 text-sm font-bold text-sky-900 hover:bg-sky-100"
             >
-              <Lightbulb size={15} />
-              Hint
+              <Lightbulb size={17} />
+              Give Hint
             </button>
             <button
               type="button"
               onClick={() => loadPreset(presetIdx)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-white px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-purple-50"
+              className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl border border-sky-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-sky-50"
             >
-              <RotateCcw size={15} />
-              Reset
+              <RotateCcw size={17} />
+              Start Over
             </button>
           </div>
 
           {feedback && (
             <div
-              className={`flex items-center gap-2 rounded-xl p-3 text-xs font-semibold ${
+              role="status"
+              className={`flex items-center gap-2.5 rounded-2xl border p-4 text-sm font-bold ${
                 solved
-                  ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
-                  : 'border border-purple-200 bg-purple-50 text-purple-800'
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                  : 'border-sky-200 bg-sky-50 text-sky-900'
               }`}
             >
-              {solved && <Sparkles size={16} />}
+              {solved && <Sparkles size={18} className="shrink-0 text-emerald-700" />}
               {feedback}
             </div>
           )}

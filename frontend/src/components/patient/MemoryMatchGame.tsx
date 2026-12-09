@@ -3,6 +3,7 @@ import {
   Coffee,
   Flower2,
   Heart,
+  Info,
   Music,
   RotateCcw,
   Sparkles,
@@ -118,54 +119,58 @@ export function MemoryMatchGame({
           )
           setSelectedIds([])
           setLocked(false)
-        }, 750)
+        }, 900)
       }
     }
   }
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <div className="rounded-2xl border border-purple-100 bg-white p-6 shadow-sm lg:col-span-2">
+      <div className="rounded-3xl border border-sky-100 bg-white p-6 shadow-sm lg:col-span-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-lg font-bold text-gray-900">Memory Card Match</h3>
-            <p className="text-sm text-gray-500">
-              Tap two cards to find all 6 calming symbol pairs at your own pace.
+            <h3 className="text-xl font-bold text-slate-900">Memory Card Match</h3>
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
+              <Info size={16} className="shrink-0 text-sky-700" />
+              How to play: Tap any two cards to turn them over and match all 6 picture pairs.
             </p>
           </div>
 
           <button
             type="button"
             onClick={handleRestart}
-            className="inline-flex items-center gap-2 rounded-xl border border-purple-200 bg-purple-50 px-4 py-2 text-sm font-semibold text-purple-700 transition hover:bg-purple-100"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2 text-sm font-bold text-sky-900 transition hover:bg-sky-100"
           >
             <RotateCcw size={16} />
             New Game
           </button>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-3 text-sm">
-          <span className="rounded-full bg-[#FAF9FF] px-3.5 py-1.5 font-medium text-gray-700">
-            Pairs Matched: <strong className="text-purple-700">{matchedPairs}/6</strong>
+        <div className="mt-4 flex flex-wrap gap-3 text-base">
+          <span className="rounded-full bg-[#F4F9FC] px-4 py-1.5 font-semibold text-slate-800">
+            Pairs Found: <strong className="text-sky-800">{matchedPairs} of 6</strong>
           </span>
-          <span className="rounded-full bg-[#FAF9FF] px-3.5 py-1.5 font-medium text-gray-700">
-            Moves: <strong className="text-purple-700">{moves}</strong>
+          <span className="rounded-full bg-[#F4F9FC] px-4 py-1.5 font-semibold text-slate-800">
+            Turns: <strong className="text-sky-800">{moves}</strong>
           </span>
         </div>
 
         {completed && (
-          <div className="mt-4 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
-            <Sparkles size={20} className="shrink-0" />
+          <div
+            role="status"
+            className="mt-4 flex items-center gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-900"
+          >
+            <Sparkles size={24} className="shrink-0 text-emerald-700" />
             <div>
-              <p className="font-semibold">Well done! You matched all pairs.</p>
-              <p className="text-xs">
-                Finished in {moves} moves — your score has been saved to your activity log.
+              <p className="text-base font-bold">Well done! You matched all 6 pairs.</p>
+              <p className="text-sm">
+                Finished in {moves} turns — your score is saved!
               </p>
             </div>
           </div>
         )}
 
-        <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4">
+        <div className="mt-5 grid grid-cols-3 gap-3.5 sm:grid-cols-4">
           {cards.map((card) => {
             const Icon = card.icon
             const isFaceUp = card.flipped || card.matched
@@ -174,21 +179,21 @@ export function MemoryMatchGame({
                 key={card.uid}
                 type="button"
                 onClick={() => handleFlip(card.uid)}
-                className={`flex h-24 flex-col items-center justify-center rounded-2xl border text-sm font-semibold transition sm:h-28 ${
+                className={`flex h-26 flex-col items-center justify-center rounded-2xl border-2 text-base font-bold transition sm:h-28 ${
                   card.matched
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
                     : isFaceUp
-                      ? 'border-purple-300 bg-purple-50 text-purple-800 shadow-sm'
-                      : 'border-purple-100 bg-[#FAF9FF] text-purple-300 hover:border-purple-300 hover:bg-purple-50/70'
+                      ? 'border-sky-400 bg-sky-50 text-sky-900 shadow-sm'
+                      : 'border-sky-200 bg-[#F4F9FC] text-sky-500 hover:border-sky-400 hover:bg-sky-50'
                 }`}
               >
                 {isFaceUp ? (
                   <>
-                    <Icon size={28} />
-                    <span className="mt-1.5 text-xs">{card.label}</span>
+                    <Icon size={32} />
+                    <span className="mt-1.5 text-sm">{card.label}</span>
                   </>
                 ) : (
-                  <span className="text-xl font-bold text-purple-300">?</span>
+                  <span className="text-2xl font-bold text-sky-400">?</span>
                 )}
               </button>
             )
@@ -196,25 +201,25 @@ export function MemoryMatchGame({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-purple-100 bg-white p-6 shadow-sm">
-        <h3 className="text-lg font-bold text-gray-900">Recent Game Scores</h3>
-        <p className="mt-1 text-xs text-gray-500">
-          Saved automatically to your browser so you can track gentle brain exercise.
+      <div className="rounded-3xl border border-sky-100 bg-white p-6 shadow-sm">
+        <h3 className="text-xl font-bold text-slate-900">Your Recent Scores</h3>
+        <p className="mt-1 text-sm text-slate-600">
+          Saved automatically after each finished game.
         </p>
 
         <div className="mt-4 space-y-3">
           {recentScores.slice(0, 6).map((item) => (
             <div
               key={item.id}
-              className="flex items-center justify-between rounded-xl border border-purple-100 bg-[#FAF9FF] px-4 py-3"
+              className="flex items-center justify-between rounded-2xl border border-sky-100 bg-[#F4F9FC] px-4 py-3.5"
             >
               <div>
-                <p className="text-sm font-semibold text-gray-800">{item.gameName}</p>
-                <p className="text-xs text-gray-500">
+                <p className="text-sm font-bold text-slate-900">{item.gameName}</p>
+                <p className="text-xs text-slate-600">
                   {item.date} · {item.moves} moves
                 </p>
               </div>
-              <span className="rounded-full bg-purple-100 px-3 py-1 text-xs font-bold text-purple-800">
+              <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-900">
                 {item.score} pts
               </span>
             </div>

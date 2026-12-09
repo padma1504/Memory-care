@@ -16,9 +16,17 @@ import { seedDatabase } from './seed/seedData.js'
 export function createApp() {
   const app = express()
 
+  const allowedOrigins = env.clientOrigin
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+  if (env.nodeEnv !== 'production' && !allowedOrigins.includes('http://127.0.0.1:5173')) {
+    allowedOrigins.push('http://127.0.0.1:5173')
+  }
+
   app.use(
     cors({
-      origin: env.clientOrigin.split(',').map((origin) => origin.trim()),
+      origin: allowedOrigins,
       credentials: true,
     }),
   )

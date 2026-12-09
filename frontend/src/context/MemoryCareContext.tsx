@@ -77,6 +77,9 @@ export function MemoryCareProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(loadInitialSession)
   const [isSyncing, setIsSyncing] = useState(false)
   const [syncError, setSyncError] = useState<string | null>(null)
+  const [backendStatus, setBackendStatus] = useState<'checking' | 'online' | 'offline'>(
+    'checking',
+  )
 
   useEffect(() => {
     try {
@@ -186,6 +189,52 @@ export function MemoryCareProvider({ children }: { children: ReactNode }) {
     }
   }, [session?.mode, session?.token, session?.role])
 
+  // Detect live backend availability and automatically upgrade stale offline demo sessions
+  useEffect(() => {
+    let cancelled = false
+
+    memoryCareApi
+      .health()
+      .then(async () => {
+        if (cancelled) return
+        setBackendStatus('online')
+
+        // If an earlier browser session was saved as 'offline' before backend started, reconnect automatically
+        if (session?.mode === 'offline') {
+          const demoEntry = DEMO_USERS[session.role]
+          if (session.email.toLowerCase() === demoEntry.email.toLowerCase()) {
+            try {
+              const res = await memoryCareApi.login({
+                email: demoEntry.email,
+                password: 'memorycare123',
+                role: session.role,
+              })
+              if (cancelled) return
+              setSession({
+                role: res.user.role,
+                name: res.user.name,
+                email: res.user.email,
+                loggedInAt: new Date().toISOString(),
+                token: res.token,
+                mode: 'api',
+              })
+            } catch {
+              // Keep existing session if auto-reconnect fails
+            }
+          }
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setBackendStatus('offline')
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [session?.mode, session?.role, session?.email])
+
   const replacePatientInState = useCallback((updatedPatient: PatientRecord) => {
     setState((prev) => ({
       ...prev,
@@ -249,7 +298,7 @@ export function MemoryCareProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  // Demo login tries live backend first, falling back cleanly to local demo mode if server is offline
+  // Demo login connects to the real backend whenever available; only uses offline mode if backend is unreachable
   const login = async (
     role: Role,
     name: string,
@@ -257,34 +306,51 @@ export function MemoryCareProvider({ children }: { children: ReactNode }) {
   ): Promise<AuthActionResult> => {
     const fallback = DEMO_USERS[role]
     const targetEmail = email.trim() || fallback.email
+
+    let isBackendOnline = false
     try {
-      const res = await memoryCareApi.login({
-        email: targetEmail,
-        password: 'memorycare123',
-        role,
-      })
-      const nextSession: AuthSession = {
-        role: res.user.role,
-        name: res.user.name,
-        email: res.user.email,
-        loggedInAt: new Date().toISOString(),
-        token: res.token,
-        mode: 'api',
-      }
-      setSession(nextSession)
-      await syncFromBackend(res.token, res.user.role)
-      return { ok: true, mode: 'api' }
+      await memoryCareApi.health()
+      isBackendOnline = true
+      setBackendStatus('online')
     } catch {
-      setState(INITIAL_MEMORY_CARE_STATE)
-      setSession({
-        role,
-        name: name.trim() || fallback.name,
-        email: targetEmail,
-        loggedInAt: new Date().toISOString(),
-        mode: 'offline',
-      })
-      return { ok: true, mode: 'offline' }
+      setBackendStatus('offline')
     }
+
+    if (isBackendOnline) {
+      try {
+        setSyncError(null)
+        const res = await memoryCareApi.login({
+          email: targetEmail,
+          password: 'memorycare123',
+          role,
+        })
+        const nextSession: AuthSession = {
+          role: res.user.role,
+          name: res.user.name,
+          email: res.user.email,
+          loggedInAt: new Date().toISOString(),
+          token: res.token,
+          mode: 'api',
+        }
+        setSession(nextSession)
+        await syncFromBackend(res.token, res.user.role)
+        return { ok: true, mode: 'api' }
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : 'Unable to sign in with backend'
+        return { ok: false, error: message }
+      }
+    }
+
+    setState(INITIAL_MEMORY_CARE_STATE)
+    setSession({
+      role,
+      name: name.trim() || fallback.name,
+      email: targetEmail,
+      loggedInAt: new Date().toISOString(),
+      mode: 'offline',
+    })
+    return { ok: true, mode: 'offline' }
   }
 
   const logout = () => {
@@ -1048,6 +1114,7 @@ export function MemoryCareProvider({ children }: { children: ReactNode }) {
         activePatient,
         isSyncing,
         syncError,
+        backendStatus,
         login,
         loginWithBackend,
         registerWithBackend,
